@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f8fa" />
+    <title>Y — Find your people</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #17191c;
+        --muted: #78818d;
+        --line: #e8ebef;
+        --paper: #fff;
+        --canvas: #f7f8fa;
+        --accent: #6c5ce7;
+        --accent-dark: #5846d5;
+        --accent-soft: #f0edff;
+        --green: #15966a;
+        --red: #e25478;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(ellipse at 48% -15%, rgba(108, 92, 231, .07), transparent 34rem),
+          var(--canvas);
+      }
+
+      button, input, textarea { font: inherit; }
+      button { color: inherit; }
+      button:focus-visible, input:focus-visible, textarea:focus-visible {
+        outline: 3px solid rgba(108, 92, 231, .34);
+        outline-offset: 3px;
+      }
+
+      .layout {
+        width: min(1200px, 100%);
+        min-height: 100vh;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 248px minmax(0, 620px) 300px;
+        column-gap: 32px;
+        padding: 0 24px;
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        padding: 26px 8px 20px 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .brand {
+        width: fit-content;
+        display: inline-flex;
+        align-items: center;
+        gap: 11px;
+        margin: 0 0 37px 9px;
+        color: var(--ink);
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        width: 39px;
+        height: 39px;
+        display: grid;
+        place-items: center;
+        border-radius: 14px;
+        color: white;
+        background: var(--accent);
+        box-shadow: 0 7px 16px rgba(108, 92, 231, .24);
+      }
+
+      .brand-name { font-size: 23px; font-weight: 780; letter-spacing: -1.2px; }
+      .nav { display: grid; gap: 7px; }
+      .nav-link {
+        min-height: 48px;
+        width: 100%;
+        border: 0;
+        border-radius: 15px;
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        background: transparent;
+        color: #515966;
+        font-size: 15px;
+        font-weight: 590;
+        text-align: left;
+        cursor: pointer;
+        transition: color .18s ease, background .18s ease, transform .18s ease;
+      }
+
+      .nav-link:hover { color: var(--ink); background: #eeeff4; }
+      .nav-link.active { color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+      .nav-link svg { width: 21px; height: 21px; flex: none; }
+      .nav-badge {
+        width: 7px;
+        height: 7px;
+        margin-left: auto;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+
+      .compose-button {
+        width: 100%;
+        min-height: 50px;
+        margin: 24px 0 0;
+        border: 0;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        color: white;
+        background: var(--accent);
+        box-shadow: 0 8px 18px rgba(108, 92, 231, .2);
+        font-size: 14px;
+        font-weight: 720;
+        cursor: pointer;
+        transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+      }
+
+      .compose-button:hover { background: var(--accent-dark); transform: translateY(-1px); box-shadow: 0 10px 22px rgba(108, 92, 231, .28); }
+      .compose-button svg { width: 18px; height: 18px; }
+      .profile {
+        margin-top: auto;
+        padding: 11px 9px;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        border-radius: 15px;
+      }
+
+      .profile:hover { background: #eeeff4; }
+      .profile-copy { min-width: 0; flex: 1; }
+      .profile-name { font-size: 13px; font-weight: 730; }
+      .profile-handle { margin-top: 2px; color: var(--muted); font-size: 12px; }
+      .dots { color: #7e8791; font-weight: 700; letter-spacing: 2px; }
+
+      .avatar {
+        width: 42px;
+        height: 42px;
+        flex: none;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: white;
+        font-weight: 740;
+        font-size: 14px;
+        letter-spacing: -.5px;
+        user-select: none;
+      }
+      .avatar.me { background: linear-gradient(145deg, #ffae73, #e26b62); }
+      .avatar.indigo { background: linear-gradient(145deg, #a396ff, #6253d7); }
+      .avatar.teal { background: linear-gradient(145deg, #72d6bd, #219987); }
+      .avatar.peach { background: linear-gradient(145deg, #ffc58f, #e77b64); }
+      .avatar.blue { background: linear-gradient(145deg, #82b8f5, #5276cb); }
+      .avatar.pink { background: linear-gradient(145deg, #f8a5c2, #c95388); }
+      .avatar.small { width: 38px; height: 38px; font-size: 12px; }
+
+      main { min-width: 0; border-right: 1px solid var(--line); border-left: 1px solid var(--line); background: rgba(255,255,255,.62); }
+      .topbar {
+        min-height: 72px;
+        position: sticky;
+        z-index: 4;
+        top: 0;
+        padding: 0 25px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(255,255,255,.88);
+        backdrop-filter: blur(15px);
+      }
+      .topbar h1 { margin: 0; font-size: 19px; letter-spacing: -.55px; }
+      .topbar-note { margin-top: 3px; color: var(--muted); font-size: 11px; }
+      .spark-button {
+        width: 38px;
+        height: 38px;
+        border: 0;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        color: var(--accent);
+        background: var(--accent-soft);
+        cursor: pointer;
+      }
+      .spark-button svg { width: 18px; height: 18px; }
+
+      .tabs {
+        height: 54px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-bottom: 1px solid var(--line);
+      }
+      .tab {
+        position: relative;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 620;
+        cursor: pointer;
+      }
+      .tab:hover { color: var(--ink); background: rgba(108,92,231,.035); }
+      .tab.active { color: var(--ink); font-weight: 740; }
+      .tab.active::after {
+        content: "";
+        position: absolute;
+        width: 42px;
+        height: 3px;
+        left: 50%;
+        bottom: 0;
+        border-radius: 4px 4px 0 0;
+        background: var(--accent);
+        transform: translateX(-50%);
+      }
+
+      .composer {
+        padding: 21px 24px 15px;
+        border-bottom: 7px solid #f5f6f8;
+        display: flex;
+        gap: 13px;
+      }
+      .composer-main { min-width: 0; flex: 1; }
+      .composer textarea {
+        width: 100%;
+        min-height: 54px;
+        padding: 8px 0;
+        border: 0;
+        resize: vertical;
+        background: transparent;
+        color: var(--ink);
+        font-size: 15px;
+        line-height: 1.5;
+      }
+      .composer textarea::placeholder { color: #9299a3; }
+      .composer textarea:focus-visible { outline: none; }
+      .composer textarea:focus { border-radius: 6px; box-shadow: 0 0 0 2px rgba(108,92,231,.15); }
+      .composer-footer { min-height: 39px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .composer-tools { display: flex; align-items: center; gap: 3px; color: var(--accent); }
+      .tool-button {
+        width: 33px;
+        height: 33px;
+        border: 0;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: transparent;
+        color: var(--accent);
+      }
+      .tool-button svg { width: 17px; height: 17px; }
+      .character-count { margin-left: 6px; color: #a0a6af; font-size: 11px; font-variant-numeric: tabular-nums; }
+      .character-count.near-limit { color: #d59232; }
+      .character-count.over-limit { color: var(--red); }
+      .post-button {
+        min-width: 70px;
+        height: 35px;
+        padding: 0 15px;
+        border: 0;
+        border-radius: 11px;
+        color: white;
+        background: var(--accent);
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .post-button:hover:not(:disabled) { background: var(--accent-dark); }
+      .post-button:disabled { opacity: .43; cursor: not-allowed; }
+
+      .feed-status {
+        min-height: 35px;
+        padding: 11px 24px 0;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .post {
+        padding: 21px 24px 16px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        gap: 13px;
+        animation: arrive .28s ease both;
+      }
+      @keyframes arrive { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+      .post-body { min-width: 0; flex: 1; }
+      .post-header { display: flex; align-items: center; gap: 6px; min-width: 0; }
+      .author { color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 730; white-space: nowrap; }
+      .author:hover { text-decoration: underline; }
+      .verified { width: 14px; height: 14px; color: var(--accent); display: inline-grid; place-items: center; }
+      .verified svg { width: 14px; height: 14px; }
+      .handle, .dot, .time { color: #8c939d; font-size: 12px; white-space: nowrap; }
+      .post-menu {
+        width: 30px;
+        height: 30px;
+        margin: -7px -8px 0 auto;
+        border: 0;
+        border-radius: 10px;
+        color: #8c939d;
+        background: transparent;
+        font-size: 19px;
+        cursor: pointer;
+      }
+      .post-menu:hover { color: var(--accent); background: var(--accent-soft); }
+      .post-text { margin: 7px 0 12px; color: #292c31; font-size: 13.5px; line-height: 1.6; overflow-wrap: anywhere; }
+      .post-text a, .trend-tag { color: var(--accent); text-decoration: none; }
+      .post-text a:hover { text-decoration: underline; }
+      .post-art {
+        min-height: 170px;
+        margin: 12px 0 13px;
+        padding: 23px;
+        border: 1px solid rgba(108,92,231,.1);
+        border-radius: 15px;
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        color: white;
+        background:
+          radial-gradient(circle at 76% 18%, rgba(255,255,255,.68) 0 4%, transparent 4.5%),
+          radial-gradient(ellipse at 73% 80%, #efa9b8 0 10%, transparent 10.5%),
+          radial-gradient(ellipse at 52% 85%, #f5cf9d 0 17%, transparent 17.5%),
+          linear-gradient(145deg, #a7d8d1, #8ca4d7 55%, #c9a6d9);
+      }
+      .post-art::before, .post-art::after {
+        content: "";
+        position: absolute;
+        width: 180px;
+        height: 180px;
+        border: 1px solid rgba(255,255,255,.28);
+        border-radius: 50%;
+        right: -12px;
+        top: -98px;
+      }
+      .post-art::after { width: 250px; height: 250px; right: -46px; top: -132px; }
+      .art-label { position: relative; z-index: 1; text-shadow: 0 1px 9px rgba(0,0,0,.2); }
+      .art-label strong { display: block; font-size: 16px; }
+      .art-label span { display: block; margin-top: 4px; font-size: 11px; opacity: .9; }
+      .post-actions { display: flex; align-items: center; justify-content: space-between; max-width: 430px; margin: 13px 0 0 -7px; }
+      .action {
+        min-width: 48px;
+        height: 30px;
+        border: 0;
+        border-radius: 9px;
+        padding: 0 7px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: #858d97;
+        background: transparent;
+        font-size: 11px;
+        cursor: pointer;
+        transition: color .15s ease, background .15s ease;
+      }
+      .action svg { width: 16px; height: 16px; }
+      .action:hover { color: var(--accent); background: var(--accent-soft); }
+      .action.liked { color: var(--red); }
+      .action.reposted { color: var(--green); }
+      .action.bookmarked { color: var(--accent); }
+      .action.like:hover { color: var(--red); background: #fff0f4; }
+      .empty-state { padding: 55px 25px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6; }
+      .empty-state strong { display: block; margin-bottom: 5px; color: var(--ink); font-size: 15px; }
+
+      .right-rail { padding: 23px 0 28px 0; }
+      .search-box {
+        height: 44px;
+        padding: 0 14px;
+        border: 1px solid transparent;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        background: #eef0f4;
+        color: #8b929c;
+        transition: border .16s ease, background .16s ease;
+      }
+      .search-box:focus-within { border-color: #bcb3fb; background: white; }
+      .search-box svg { width: 17px; height: 17px; flex: none; }
+      .search-box input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 12px; }
+      .search-box input::placeholder { color: #939aa4; }
+      .panel {
+        margin-top: 20px;
+        border: 1px solid var(--line);
+        border-radius: 17px;
+        overflow: hidden;
+        background: rgba(255,255,255,.83);
+      }
+      .panel-heading { padding: 17px 17px 12px; display: flex; align-items: center; justify-content: space-between; }
+      .panel-heading h2 { margin: 0; font-size: 14px; letter-spacing: -.2px; }
+      .panel-heading svg { width: 17px; height: 17px; color: var(--accent); }
+      .trend { padding: 11px 17px; display: block; text-decoration: none; transition: background .15s ease; }
+      .trend:hover { background: #f8f7ff; }
+      .trend + .trend { border-top: 1px solid #f0f1f3; }
+      .trend-category, .trend-count { color: #9097a1; font-size: 10px; }
+      .trend-name { display: block; margin: 4px 0; color: var(--ink); font-size: 12px; font-weight: 720; }
+      .trend-count { display: block; }
+      .show-more { width: 100%; padding: 13px 17px; border: 0; border-top: 1px solid #f0f1f3; color: var(--accent); background: transparent; text-align: left; font-size: 11px; font-weight: 650; cursor: pointer; }
+      .show-more:hover { background: #f8f7ff; }
+      .suggestion { padding: 11px 15px; display: flex; align-items: center; gap: 9px; }
+      .suggestion + .suggestion { border-top: 1px solid #f0f1f3; }
+      .suggestion .avatar { width: 34px; height: 34px; font-size: 11px; }
+      .suggestion-copy { min-width: 0; flex: 1; }
+      .suggestion-name { font-size: 11px; font-weight: 710; }
+      .suggestion-handle { margin-top: 2px; color: #8d949e; font-size: 10px; }
+      .follow-button { border: 1px solid #dcd7ff; border-radius: 9px; padding: 6px 9px; color: var(--accent); background: white; font-size: 10px; font-weight: 680; cursor: pointer; }
+      .follow-button:hover { background: var(--accent-soft); }
+      .follow-button.following { border-color: #e4e6ea; color: #66707b; }
+      .footer-links { padding: 17px 4px; display: flex; flex-wrap: wrap; gap: 6px 12px; color: #9aa0a8; font-size: 10px; }
+      .footer-links a { color: inherit; text-decoration: none; }
+      .footer-links a:hover { color: var(--accent); text-decoration: underline; }
+      .toast {
+        position: fixed;
+        z-index: 8;
+        left: 50%;
+        bottom: 26px;
+        padding: 11px 17px;
+        border: 1px solid rgba(255,255,255,.14);
+        border-radius: 12px;
+        color: white;
+        background: #292a34;
+        box-shadow: 0 10px 30px rgba(20,20,30,.19);
+        font-size: 12px;
+        opacity: 0;
+        pointer-events: none;
+        transform: translate(-50%, 8px);
+        transition: opacity .2s ease, transform .2s ease;
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+      @media (max-width: 1050px) {
+        .layout { grid-template-columns: 70px minmax(0, 620px) 280px; column-gap: 20px; padding: 0 16px; }
+        .sidebar { align-items: center; padding-right: 0; }
+        .brand { margin: 0 0 36px; }
+        .brand-name, .nav-label, .nav-badge, .profile-copy, .profile .dots { display: none; }
+        .nav { width: 100%; }
+        .nav-link { justify-content: center; padding: 0; }
+        .compose-button { width: 48px; min-height: 48px; border-radius: 16px; font-size: 0; }
+        .compose-button svg { width: 21px; height: 21px; }
+        .profile { padding: 0; }
+      }
+      @media (max-width: 780px) {
+        .layout { grid-template-columns: 62px minmax(0, 1fr); column-gap: 13px; padding: 0 12px; }
+        .right-rail { display: none; }
+        main { border-right: 1px solid var(--line); }
+      }
+      @media (max-width: 520px) {
+        body { background: var(--paper); }
+        .layout { display: block; padding: 0; }
+        .sidebar { position: fixed; z-index: 6; top: auto; right: 0; bottom: 0; left: 0; width: 100%; height: 61px; padding: 5px 9px; border-top: 1px solid var(--line); background: rgba(255,255,255,.96); backdrop-filter: blur(15px); }
+        .brand, .compose-button, .profile { display: none; }
+        .nav { display: flex; height: 100%; align-items: center; justify-content: space-around; }
+        .nav-link { width: 47px; height: 46px; min-height: 0; border-radius: 14px; }
+        .nav-label { display: none; }
+        main { min-height: 100vh; padding-bottom: 61px; border: 0; }
+        .topbar { min-height: 62px; padding: 0 17px; }
+        .topbar h1 { font-size: 17px; }
+        .composer { padding: 16px 16px 13px; }
+        .composer .avatar { width: 37px; height: 37px; }
+        .post { padding: 17px 16px 14px; gap: 10px; }
+        .post .avatar { width: 38px; height: 38px; }
+        .post-text { font-size: 13px; }
+        .post-art { min-height: 145px; }
+        .feed-status { padding-left: 16px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar" aria-label="Main navigation">
+        <a class="brand" href="#" aria-label="Y home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" width="23" height="23"><path d="M5 5.5 12 13l7-7.5M12 13v5.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="brand-name">Y</span>
+        </a>
+        <nav class="nav" aria-label="Primary">
+          <button class="nav-link active" data-view="Home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v9.5a1 1 0 0 1-1 1h-5.2v-6.2H9.2v6.2H4.5a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="nav-label">Home</span></button>
+          <button class="nav-link" data-view="Explore"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.6 4.6M13.7 8l-1.6 4.1L8 13.7l1.6-4.1L13.7 8Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="nav-label">Explore</span></button>
+          <button class="nav-link" data-view="Notifications"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="nav-label">Notifications</span><span class="nav-badge" aria-label="Unread"></span></button>
+          <button class="nav-link" data-view="Messages"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 8 8 0 0 1-3.3-.7L4 20l1.4-4.2a7.5 7.5 0 1 1 14.6-4.3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 11.5h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="nav-label">Messages</span></button>
+          <button class="nav-link" data-view="Bookmarks"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-4-6 4V4.8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="nav-label">Bookmarks</span></button>
+          <button class="nav-link" data-view="Profile"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="nav-label">Profile</span></button>
+        </nav>
+        <button class="compose-button" id="focus-composer"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Post</button>
+        <div class="profile">
+          <div class="avatar me" aria-hidden="true">MC</div>
+          <div class="profile-copy"><div class="profile-name">Maya Chen</div><div class="profile-handle">@mayachen</div></div>
+          <span class="dots" aria-hidden="true">···</span>
+        </div>
+      </aside>
+
+      <main>
+        <header class="topbar">
+          <div><h1 id="page-title">Home</h1><div class="topbar-note" id="page-note">A little more signal, a little less noise.</div></div>
+          <button class="spark-button" id="refresh-feed" aria-label="Refresh feed" title="Refresh feed"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3ZM19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+        </header>
+        <div class="tabs" role="tablist" aria-label="Feed">
+          <button class="tab active" id="for-you-tab" role="tab" aria-selected="true">For you</button>
+          <button class="tab" id="following-tab" role="tab" aria-selected="false">Following</button>
+        </div>
+        <form class="composer" id="composer-form">
+          <div class="avatar me" aria-hidden="true">MC</div>
+          <div class="composer-main">
+            <textarea id="post-input" maxlength="280" aria-label="Write a post" placeholder="What’s happening in your world?"></textarea>
+            <div class="composer-footer">
+              <div class="composer-tools" aria-label="Post options">
+                <button class="tool-button" type="button" aria-label="Add image" title="Images coming soon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="9" r="1.6" stroke="currentColor" stroke-width="1.5"/><path d="m4 17 5-5 3.5 3.5L16 12l4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <button class="tool-button" type="button" aria-label="Add emoji" title="Emoji picker coming soon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.7" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 14.2s1.2 2 3.5 2 3.5-2 3.5-2M9 9.5h.01M15 9.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+                <span class="character-count" id="character-count" aria-live="polite">0/280</span>
+              </div>
+              <button class="post-button" id="post-button" type="submit" disabled>Post</button>
+            </div>
+          </div>
+        </form>
+        <div class="feed-status" id="feed-status" aria-live="polite"></div>
+        <section id="feed" aria-label="Posts"></section>
+      </main>
+
+      <aside class="right-rail" aria-label="Discover">
+        <label class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.6 4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <input id="search-input" type="search" placeholder="Search Y" aria-label="Search posts" />
+        </label>
+        <section class="panel" aria-labelledby="trends-heading">
+          <div class="panel-heading"><h2 id="trends-heading">What’s happening</h2><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3ZM19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+          <a class="trend" href="#" data-search="Design"><span class="trend-category">Design · Trending</span><span class="trend-name">#Design</span><span class="trend-count">12.4K posts</span></a>
+          <a class="trend" href="#" data-search="Slow Mornings"><span class="trend-category">Culture · Trending</span><span class="trend-name">Slow Mornings</span><span class="trend-count">8,321 posts</span></a>
+          <a class="trend" href="#" data-search="Creative Process"><span class="trend-category">Art · Trending</span><span class="trend-name">Creative Process</span><span class="trend-count">3,806 posts</span></a>
+          <a class="trend" href="#" data-search="Tiny Joys"><span class="trend-category">Everyday · Trending</span><span class="trend-name">#TinyJoys</span><span class="trend-count">2,194 posts</span></a>
+          <button class="show-more" type="button" data-view="Explore">Show more</button>
+        </section>
+        <section class="panel" aria-labelledby="suggestions-heading">
+          <div class="panel-heading"><h2 id="suggestions-heading">People to follow</h2></div>
+          <div class="suggestion"><div class="avatar indigo" aria-hidden="true">JL</div><div class="suggestion-copy"><div class="suggestion-name">Jordan Lee</div><div class="suggestion-handle">@jordansketches</div></div><button class="follow-button" type="button">Follow</button></div>
+          <div class="suggestion"><div class="avatar teal" aria-hidden="true">AK</div><div class="suggestion-copy"><div class="suggestion-name">Amara King</div><div class="suggestion-handle">@amarainbloom</div></div><button class="follow-button" type="button">Follow</button></div>
+          <div class="suggestion"><div class="avatar blue" aria-hidden="true">RS</div><div class="suggestion-copy"><div class="suggestion-name">Ravi Shah</div><div class="suggestion-handle">@ravimakes</div></div><button class="follow-button" type="button">Follow</button></div>
+          <button class="show-more" type="button" data-view="Explore">Find your people</button>
+        </section>
+        <footer class="footer-links"><a href="#">About</a><a href="#">Guidelines</a><a href="#">Privacy</a><a href="#">Terms</a><span>© 2026 Y</span></footer>
+      </aside>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      const icon = (name) => {
+        const paths = {
+          reply: '<path d="M20.5 11.5a7.5 7.5 0 0 1-7.5 7.5 8 8 0 0 1-3.3-.7L4 20l1.4-4.2a7.5 7.5 0 1 1 15.1-4.3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+          repost: '<path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+          like: '<path d="M20.8 8.8c0 4.5-8.8 10-8.8 10s-8.8-5.5-8.8-10A4.7 4.7 0 0 1 12 6.3a4.7 4.7 0 0 1 8.8 2.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+          share: '<path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+          bookmark: '<path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-4-6 4V4.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>'
+        };
+        return `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">${paths[name]}</svg>`;
+      };
+
+      const posts = [
+        { id: 1, name: "Lena Park", handle: "@lenapark", avatar: "LP", tone: "indigo", time: "12m", verified: true, following: true, text: "A reminder that your creative process doesn’t have to look like anyone else’s. Some days it’s a sprint, some days it’s staring out the window until the clouds make sense. Both count. ☁️", replies: 8, reposts: 14, likes: 126, art: false },
+        { id: 2, name: "Noah Williams", handle: "@noahw", avatar: "NW", tone: "teal", time: "28m", verified: false, following: true, text: "Found a new favorite corner of the city this morning. No agenda, good coffee, and absolutely no rush. More of this, please. ☕", replies: 12, reposts: 6, likes: 89, art: true },
+        { id: 3, name: "Sofia Rivera", handle: "@sofiarivera", avatar: "SR", tone: "peach", time: "46m", verified: true, following: true, text: "The best ideas usually show up when you finally close the laptop. Go take that walk. Your future self says thanks. 🌿 #TinyJoys", replies: 5, reposts: 21, likes: 204, art: false },
+        { id: 4, name: "Eli Brooks", handle: "@elibuilds", avatar: "EB", tone: "blue", time: "1h", verified: false, following: false, text: "Shipped a tiny side project today. It does one thing, and it does it well. Sometimes that’s the whole brief. ✨", replies: 17, reposts: 9, likes: 73, art: false },
+        { id: 5, name: "Mina Cho", handle: "@minacho", avatar: "MC", tone: "pink", time: "2h", verified: true, following: false, text: "A few things I’m loving lately: warm light at 4pm, notes written by hand, friends who send the song they can’t stop listening to. What’s on your list?", replies: 32, reposts: 18, likes: 311, art: false }
+      ];
+
+      const state = { tab: "For you", query: "", view: "Home", toastTimer: null };
+      const feed = document.querySelector("#feed");
+      const input = document.querySelector("#post-input");
+      const count = document.querySelector("#character-count");
+      const postButton = document.querySelector("#post-button");
+      const status = document.querySelector("#feed-status");
+      const toast = document.querySelector("#toast");
+
+      function escapeHTML(value) {
+        return value.replace(/[&<>"']/g, (character) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[character]);
+      }
+
+      function renderPost(post) {
+        const authorName = escapeHTML(post.name);
+        const handle = escapeHTML(post.handle);
+        const text = escapeHTML(post.text).replace(/(#[\p{L}\d_]+)/gu, '<a href="#" data-search="$1">$1</a>');
+        return `<article class="post" id="post-${post.id}" data-post-id="${post.id}">
+          <div class="avatar small ${post.tone}" aria-hidden="true">${escapeHTML(post.avatar)}</div>
+          <div class="post-body">
+            <div class="post-header">
+              <a class="author" href="#" data-view="Profile">${authorName}</a>
+              ${post.verified ? '<span class="verified" aria-label="Verified"><svg viewBox="0 0 16 16" fill="none"><path d="M8 1.2 9.8 2l2-.1.8 1.8 1.7 1-.2 2 1 1.7-1.3 1.5-.3 2-2 .4-1.3 1.5-1.9-.7-1.9.7-1.3-1.5-2-.4-.3-2L2 8.4l1-1.7-.2-2 1.7-1 .8-1.8 2 .1L8 1.2Z" fill="currentColor"/><path d="m5.4 8.1 1.7 1.7 3.6-3.7" stroke="white" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' : ""}
+              <span class="handle">${handle}</span><span class="dot">·</span><span class="time">${escapeHTML(post.time)}</span>
+              <button class="post-menu" aria-label="More options" title="More options">···</button>
+            </div>
+            <p class="post-text">${text}</p>
+            ${post.art ? '<div class="post-art" role="img" aria-label="Abstract pastel landscape"><div class="art-label"><strong>A little room to breathe</strong><span>Somewhere in the city, this morning</span></div></div>' : ""}
+            <div class="post-actions">
+              <button class="action reply" data-action="reply" aria-label="${post.replies} replies">${icon("reply")}<span>${post.replies}</span></button>
+              <button class="action repost ${post.reposted ? "reposted" : ""}" data-action="repost" aria-label="${post.reposts} reposts">${icon("repost")}<span>${post.reposts}</span></button>
+              <button class="action like ${post.liked ? "liked" : ""}" data-action="like" aria-label="${post.likes} likes" aria-pressed="${Boolean(post.liked)}">${icon("like")}<span>${post.likes}</span></button>
+              <button class="action bookmark ${post.bookmarked ? "bookmarked" : ""}" data-action="bookmark" aria-label="${post.bookmarked ? "Remove bookmark" : "Bookmark post"}" aria-pressed="${Boolean(post.bookmarked)}">${icon("bookmark")}</button>
+              <button class="action share" data-action="share" aria-label="Share post">${icon("share")}</button>
+            </div>
+          </div>
+        </article>`;
+      }
+
+      function visiblePosts() {
+        return posts.filter((post) => {
+          const matchesTab = state.tab === "For you" || post.following || post.isMine;
+          const matchesView = state.view !== "Bookmarks" || post.bookmarked;
+          const matchesQuery = !state.query || `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(state.query.toLowerCase());
+          return matchesTab && matchesView && matchesQuery;
+        });
+      }
+
+      function renderFeed() {
+        const shown = visiblePosts();
+        feed.innerHTML = shown.length ? shown.map(renderPost).join("") :
+          `<div class="empty-state"><strong>${state.view === "Bookmarks" ? "No saved posts yet" : "Nothing here just yet"}</strong>${state.query ? "Try another search, or clear the search field." : "Check back soon, or start a conversation of your own."}</div>`;
+        status.textContent = state.query ? `${shown.length} ${shown.length === 1 ? "post" : "posts"} found` : "";
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+      }
+
+      function updateComposer() {
+        const length = input.value.length;
+        count.textContent = `${length}/280`;
+        count.classList.toggle("near-limit", length >= 250 && length <= 280);
+        count.classList.toggle("over-limit", length > 280);
+        postButton.disabled = !input.value.trim() || length > 280;
+      }
+
+      input.addEventListener("input", updateComposer);
+      document.querySelector("#composer-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const text = input.value.trim();
+        if (!text || text.length > 280) return;
+        posts.unshift({ id: Date.now(), name: "Maya Chen", handle: "@mayachen", avatar: "MC", tone: "me", time: "now", verified: false, following: true, isMine: true, text, replies: 0, reposts: 0, likes: 0 });
+        input.value = "";
+        state.tab = "For you";
+        state.view = "Home";
+        document.querySelector("#for-you-tab").click();
+        updateComposer();
+        renderFeed();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        showToast("Your post is live.");
+      });
+
+      document.querySelector("#for-you-tab").addEventListener("click", (event) => {
+        state.tab = "For you";
+        document.querySelectorAll(".tab").forEach((tab) => {
+          const active = tab === event.currentTarget;
+          tab.classList.toggle("active", active);
+          tab.setAttribute("aria-selected", String(active));
+        });
+        renderFeed();
+      });
+      document.querySelector("#following-tab").addEventListener("click", (event) => {
+        state.tab = "Following";
+        document.querySelectorAll(".tab").forEach((tab) => {
+          const active = tab === event.currentTarget;
+          tab.classList.toggle("active", active);
+          tab.setAttribute("aria-selected", String(active));
+        });
+        renderFeed();
+      });
+
+      document.querySelector("#search-input").addEventListener("input", (event) => {
+        state.query = event.currentTarget.value.trim();
+        state.view = "Home";
+        renderFeed();
+      });
+
+      document.querySelector("#feed").addEventListener("click", (event) => {
+        const action = event.target.closest("[data-action]");
+        if (action) {
+          const postElement = action.closest("[data-post-id]");
+          const post = posts.find((item) => item.id === Number(postElement.dataset.postId));
+          switch (action.dataset.action) {
+            case "like":
+              post.liked = !post.liked;
+              post.likes += post.liked ? 1 : -1;
+              renderFeed();
+              break;
+            case "repost":
+              post.reposted = !post.reposted;
+              post.reposts += post.reposted ? 1 : -1;
+              renderFeed();
+              showToast(post.reposted ? "Reposted to your profile." : "Repost removed.");
+              break;
+            case "bookmark":
+              post.bookmarked = !post.bookmarked;
+              renderFeed();
+              showToast(post.bookmarked ? "Added to bookmarks." : "Removed from bookmarks.");
+              break;
+            case "reply":
+              showToast("Replies are coming soon.");
+              break;
+            case "share":
+              if (navigator.clipboard) navigator.clipboard.writeText(`${location.href}#post-${post.id}`).then(() => showToast("Post link copied.")).catch(() => showToast("Sharing is not available right now."));
+              else showToast("Sharing is not available in this browser.");
+              break;
+          }
+          return;
+        }
+        const searchLink = event.target.closest("[data-search]");
+        if (searchLink) {
+          event.preventDefault();
+          const query = searchLink.dataset.search.replace(/^#/, "");
+          document.querySelector("#search-input").value = query;
+          state.query = query;
+          state.view = "Home";
+          document.querySelector("#page-title").textContent = "Home";
+          renderFeed();
+        }
+      });
+
+      document.querySelector("#focus-composer").addEventListener("click", () => {
+        document.querySelector("#composer-form").scrollIntoView({ behavior: "smooth", block: "center" });
+        input.focus({ preventScroll: true });
+      });
+      document.querySelector("#refresh-feed").addEventListener("click", () => {
+        renderFeed();
+        showToast("You’re all caught up.");
+      });
+
+      document.querySelectorAll(".nav-link, [data-view], .author").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          if (button.matches("a")) event.preventDefault();
+          const view = button.dataset.view;
+          if (!view) return;
+          state.view = view;
+          document.querySelector("#page-title").textContent = view;
+          document.querySelector("#page-note").textContent = view === "Home" ? "A little more signal, a little less noise." : `Your ${view.toLowerCase()} space on Y.`;
+          document.querySelectorAll(".nav-link").forEach((link) => {
+            const active = link.dataset.view === view;
+            link.classList.toggle("active", active);
+            if (active) link.setAttribute("aria-current", "page");
+            else link.removeAttribute("aria-current");
+          });
+          renderFeed();
+          if (view !== "Home" && view !== "Bookmarks") showToast(`${view} is coming soon.`);
+        });
+      });
+
+      document.querySelectorAll(".trend").forEach((trend) => {
+        trend.addEventListener("click", (event) => {
+          event.preventDefault();
+          const query = trend.dataset.search;
+          document.querySelector("#search-input").value = query;
+          state.query = query;
+          state.view = "Home";
+          document.querySelector("#page-title").textContent = "Home";
+          renderFeed();
+        });
+      });
+
+      document.querySelectorAll(".follow-button").forEach((button) => {
+        button.addEventListener("click", () => {
+          const following = button.classList.toggle("following");
+          button.textContent = following ? "Following" : "Follow";
+          showToast(following ? "You’re following this person." : "You unfollowed this person.");
+        });
+      });
+
+      renderFeed();
+    </script>
+  </body>
+</html>
